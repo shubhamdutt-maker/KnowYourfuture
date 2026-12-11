@@ -501,12 +501,17 @@ export function calculateBirthChart(
   const elementInterplay = getElementInterplay(sun.sign.element, moon.sign.element);
   const degreeNuance = getDegreeNuance(sun.degreeInSign, sun.sign.name);
 
-  // Combine natal lucky signatures deterministically for the same person on the same calendar day
+  // Lucky Number is strictly deterministic from birth date + today's date,
+  // staying identical every run on the same day whether birth time is known or unknown
   const luckyDateKey = getLocalDateKey(referenceDate);
-  const luckySeed = hashString(
-    `kyf-lucky:${luckyDateKey}:${cleanName.toLowerCase()}:${input.dateOfBirth}:${sun.sign.name}:${moon.sign.name}:${rising.sign.name}`
+  const luckyNoonSun = buildPlacement(
+    calculateSunLongitude(dateToJulianDay(year, month, day, 12))
   );
-  const luckyNumber = sun.sign.luckyNumbers[luckySeed % sun.sign.luckyNumbers.length];
+  const luckySeed = hashString(`kyf-lucky:${luckyDateKey}:${input.dateOfBirth}`);
+  const luckyNumber =
+    luckyNoonSun.sign.luckyNumbers[
+      luckySeed % luckyNoonSun.sign.luckyNumbers.length
+    ];
 
   // Build deep, personal prose weaving firstName, birth city, time-of-day, triad interplay, Life Path, and current age chapter
   const risingIntroClause = timeUnknown

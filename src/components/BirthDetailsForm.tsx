@@ -12,7 +12,7 @@ interface BirthDetailsFormProps {
   value: BirthFormInput;
   errors: ValidationErrors;
   onChange: (next: BirthFormInput) => void;
-  onSubmit: (e: React.FormEvent) => void;
+  onBegin: () => void;
 }
 
 const MONTHS = [
@@ -49,7 +49,7 @@ export const BirthDetailsForm: React.FC<BirthDetailsFormProps> = ({
   value,
   errors,
   onChange,
-  onSubmit,
+  onBegin,
 }) => {
   const [cityMenuOpen, setCityMenuOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -118,6 +118,14 @@ export const BirthDetailsForm: React.FC<BirthDetailsFormProps> = ({
   };
 
   const handleLocationKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (cityMenuOpen && suggestions.length > 0) {
+        selectCity(suggestions[highlightedIndex]);
+      }
+      return;
+    }
+
     if (!cityMenuOpen || suggestions.length === 0) return;
 
     if (e.key === 'ArrowDown') {
@@ -128,9 +136,6 @@ export const BirthDetailsForm: React.FC<BirthDetailsFormProps> = ({
       setHighlightedIndex(
         (prev) => (prev - 1 + suggestions.length) % suggestions.length
       );
-    } else if (e.key === 'Enter' && cityMenuOpen) {
-      e.preventDefault();
-      selectCity(suggestions[highlightedIndex]);
     } else if (e.key === 'Escape') {
       setCityMenuOpen(false);
     }
@@ -144,7 +149,7 @@ export const BirthDetailsForm: React.FC<BirthDetailsFormProps> = ({
 
   return (
     <form
-      onSubmit={onSubmit}
+      onSubmit={(e) => e.preventDefault()}
       noValidate
       className="rounded-2xl border border-[#E5DEC9] bg-white p-6 shadow-[0_2px_12px_rgba(31,28,24,0.04)] sm:p-8"
       aria-label="Birth chart details form"
@@ -437,7 +442,8 @@ export const BirthDetailsForm: React.FC<BirthDetailsFormProps> = ({
       {/* Tactile Sunlit Primary Action Button */}
       <div className="mt-6">
         <button
-          type="submit"
+          type="button"
+          onClick={onBegin}
           className="inline-flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-[#1F1C18] bg-[#F4C95D] px-6 py-3 text-sm font-bold text-[#1F1C18] shadow-[0_3px_0_#1F1C18] transition-all duration-150 hover:bg-[#F7D372] active:translate-y-[2px] active:shadow-[0_1px_0_#1F1C18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F1C18] focus-visible:ring-offset-2 focus-visible:ring-offset-white whitespace-nowrap"
         >
           <span>Begin 1-Minute Reading</span>

@@ -58,8 +58,7 @@ export default function App() {
     }
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleBeginReading = () => {
     const validationErrors = validateBirthForm(formInput);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -79,6 +78,7 @@ export default function App() {
   };
 
   const handleCancelRitual = () => {
+    setReading(null);
     setPhase('form');
     scrollToTop();
   };
@@ -186,7 +186,7 @@ export default function App() {
                 value={formInput}
                 errors={errors}
                 onChange={handleFormChange}
-                onSubmit={handleFormSubmit}
+                onBegin={handleBeginReading}
               />
             </div>
 
@@ -194,9 +194,7 @@ export default function App() {
             <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[#7A7266]">
               <span>Sun, Moon &amp; Rising</span>
               <span aria-hidden="true">·</span>
-              <span>5 Life Chapters</span>
-              <span aria-hidden="true">·</span>
-              <span>Daily Seeded Horoscope</span>
+              <span>4 Life Chapters + Daily Horoscope</span>
               <span aria-hidden="true">·</span>
               <span>Zero Data Sent</span>
             </div>

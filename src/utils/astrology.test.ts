@@ -266,8 +266,19 @@ test('Unknown birth time marks Rising sign as estimated everywhere and share tex
   assert.equal(shareText.includes('12:00'), false);
   assert.equal(shareText.includes('Pune'), false);
 
-  // Lucky Number must stay identical across repeated runs for the same person on the same day
-  const chartRepeat = calculateBirthChart(
+  // Lucky Number must stay identical across repeated runs for the same birth date on the same day,
+  // whether birth time is known (10:30 -> Libra Rising) or unknown (12:00 noon -> Scorpio Rising)
+  const chartKnownTime = calculateBirthChart(
+    {
+      name: 'Test',
+      dateOfBirth: '1995-08-15',
+      timeOfBirth: '10:30',
+      timeUnknown: false,
+      location: 'Pune, India',
+    },
+    refDate
+  );
+  const chartRepeatUnknown = calculateBirthChart(
     {
       name: 'Test',
       dateOfBirth: '1995-08-15',
@@ -277,7 +288,8 @@ test('Unknown birth time marks Rising sign as estimated everywhere and share tex
     },
     refDate
   );
-  assert.equal(chartRepeat.lucky.number, chart.lucky.number);
-  assert.equal(chartRepeat.lucky.colour.name, chart.lucky.colour.name);
-  assert.equal(chartRepeat.lucky.day.day, chart.lucky.day.day);
+  assert.equal(chartKnownTime.lucky.number, chart.lucky.number);
+  assert.equal(chartRepeatUnknown.lucky.number, chart.lucky.number);
+  assert.equal(chartRepeatUnknown.lucky.colour.name, chart.lucky.colour.name);
+  assert.equal(chartRepeatUnknown.lucky.day.day, chart.lucky.day.day);
 });

@@ -78,98 +78,100 @@ const PlacementBlock: React.FC<PlacementBlockProps> = ({
   );
 };
 
-type ShareStatus = 'idle' | 'shared' | 'copied' | 'fallback';
+type ShareAnchor = 'top' | 'bottom';
+
+interface SharePanelState {
+  anchor: ShareAnchor;
+  copied: boolean;
+}
 
 export const ChartResults: React.FC<ChartResultsProps> = ({
   chart,
   onRestart,
 }) => {
-  const [shareStatus, setShareStatus] = useState<ShareStatus>('idle');
-  const shareResetTimerRef = useRef<number | null>(null);
+  const [sharePanel, setSharePanel] = useState<SharePanelState | null>(null);
   const shareTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const shareText = formatShareText(chart);
 
-  const scheduleIdleReset = () => {
-    if (shareResetTimerRef.current) {
-      window.clearTimeout(shareResetTimerRef.current);
-    }
-    shareResetTimerRef.current = window.setTimeout(() => {
-      setShareStatus('idle');
-    }, 4000);
-  };
-
-  const handleShare = async () => {
-    if (shareResetTimerRef.current) {
-      window.clearTimeout(shareResetTimerRef.current);
-    }
-
-    try {
-      if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({
-          title: `${chart.name}'s Birth-Chart Reading`,
-          text: shareText,
-          url: 'https://knowyourfuture.pages.dev/',
-        });
-        setShareStatus('shared');
-        scheduleIdleReset();
-        return;
-      }
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        return;
-      }
-    }
+  const handleShare = async (anchor: ShareAnchor) => {
+    let copied = false;
 
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareText);
-        setShareStatus('copied');
-        scheduleIdleReset();
-        return;
+        copied = true;
       }
     } catch {
-      // Fall through to execCommand fallback
+      copied = false;
     }
 
-    try {
-      const textarea = document.createElement('textarea');
-      textarea.value = shareText;
-      textarea.setAttribute('readonly', 'true');
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      const copied = document.execCommand('copy');
-      document.body.removeChild(textarea);
-      if (copied) {
-        setShareStatus('copied');
-        scheduleIdleReset();
-        return;
+    if (!copied) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = shareText;
+        textarea.setAttribute('readonly', 'true');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(textarea);
+      } catch {
+        copied = false;
       }
-    } catch {
-      // Fall through to manual copy box
     }
 
-    setShareStatus('fallback');
+    setSharePanel({ anchor, copied });
     window.setTimeout(() => {
-      shareTextareaRef.current?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
-      });
       shareTextareaRef.current?.focus();
       shareTextareaRef.current?.select();
-    }, 50);
+    }, 30);
+  };
+
+  const renderShareBox = (anchor: ShareAnchor) => {
+    if (!sharePanel || sharePanel.anchor !== anchor) return null;
+
+    const feedbackMessage = sharePanel.copied
+      ? 'Summary copied to clipboard — or select and copy it below (birth date, time, and birthplace are excluded).'
+      : 'Select and copy your summary below (birth date, time, and birthplace are excluded).';
+
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="mt-4 rounded-xl border border-[#E5D7AE] bg-[#FFF9E6] p-4"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-xs font-semibold text-[#1F1C18]">
+            {feedbackMessage}
+          </p>
+          <button
+            type="button"
+            onClick={() => setSharePanel(null)}
+            aria-label="Close shareable summary"
+            className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5D7AE] bg-white text-[#5C554C] transition-colors hover:border-[#1F1C18] hover:text-[#1F1C18]"
+          >
+            <X aria-hidden="true" className="h-3.5 w-3.5" />
+          </button>
+        </div>
+        <textarea
+          ref={shareTextareaRef}
+          readOnly
+          rows={6}
+          aria-label="Shareable reading summary"
+          value={shareText}
+          onFocus={(e) => e.currentTarget.select()}
+          onClick={(e) => e.currentTarget.select()}
+          className="mt-2.5 w-full resize-none rounded-lg border border-[#DDD5C3] bg-white p-3 font-mono text-xs leading-relaxed text-[#1F1C18] focus:border-[#1F1C18] focus:outline-none"
+        />
+      </div>
+    );
   };
 
   const { readings, lucky } = chart;
-  const shareSucceeded = shareStatus === 'copied' || shareStatus === 'shared';
-  const shareButtonLabel =
-    shareStatus === 'copied'
-      ? 'Copied Summary'
-      : shareStatus === 'shared'
-        ? 'Reading Shared'
-        : 'Share Result';
+  const copiedAtTop = sharePanel?.anchor === 'top' && sharePanel.copied;
+  const copiedAtBottom = sharePanel?.anchor === 'bottom' && sharePanel.copied;
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
@@ -227,15 +229,15 @@ export const ChartResults: React.FC<ChartResultsProps> = ({
             <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:gap-3">
               <button
                 type="button"
-                onClick={handleShare}
+                onClick={() => handleShare('top')}
                 className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-[#1F1C18] bg-[#F4C95D] px-3 py-2 text-xs font-bold text-[#1F1C18] shadow-[0_3px_0_#1F1C18] transition-all hover:bg-[#F7D372] active:translate-y-[2px] active:shadow-[0_1px_0_#1F1C18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F1C18] sm:gap-2 sm:px-5 sm:text-sm whitespace-nowrap shrink-0"
               >
-                {shareSucceeded ? (
+                {copiedAtTop ? (
                   <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
                 ) : (
                   <Share2 aria-hidden="true" className="h-4 w-4 shrink-0" />
                 )}
-                <span>{shareButtonLabel}</span>
+                <span>{copiedAtTop ? 'Copied Summary' : 'Share Result'}</span>
               </button>
 
               <button
@@ -253,49 +255,7 @@ export const ChartResults: React.FC<ChartResultsProps> = ({
           </div>
         </div>
 
-        {shareSucceeded && (
-          <p
-            role="status"
-            aria-live="polite"
-            className="mt-4 border-t border-[#EFE9DA] pt-3 text-xs font-semibold text-[#1F1C18]"
-          >
-            {shareStatus === 'copied'
-              ? 'Reading summary copied to clipboard (birth date, time, and location are excluded).'
-              : 'Reading summary shared.'}
-          </p>
-        )}
-
-        {shareStatus === 'fallback' && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="mt-4 rounded-xl border border-[#E5D7AE] bg-[#FFF9E6] p-4"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-xs font-semibold text-[#1F1C18]">
-                Automatic copy isn&apos;t available here — select and copy your summary below (birth date, time, and location are excluded):
-              </p>
-              <button
-                type="button"
-                onClick={() => setShareStatus('idle')}
-                aria-label="Close manual share summary"
-                className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5D7AE] bg-white text-[#5C554C] transition-colors hover:border-[#1F1C18] hover:text-[#1F1C18]"
-              >
-                <X aria-hidden="true" className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <textarea
-              ref={shareTextareaRef}
-              readOnly
-              rows={6}
-              aria-label="Shareable reading summary"
-              value={shareText}
-              onFocus={(e) => e.currentTarget.select()}
-              onClick={(e) => e.currentTarget.select()}
-              className="mt-2.5 w-full resize-none rounded-lg border border-[#DDD5C3] bg-white p-3 font-mono text-xs leading-relaxed text-[#1F1C18] focus:border-[#1F1C18] focus:outline-none"
-            />
-          </div>
-        )}
+        {renderShareBox('top')}
       </section>
 
       {/* Big Three Triad + Ink Natal Wheel */}
@@ -601,43 +561,47 @@ export const ChartResults: React.FC<ChartResultsProps> = ({
       {/* Bottom Action Bar */}
       <section
         aria-label="Share or restart reading"
-        className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#E5DEC9] bg-white p-6 shadow-[0_2px_10px_rgba(31,28,24,0.03)] sm:flex-row sm:items-center sm:px-7"
+        className="rounded-2xl border border-[#E5DEC9] bg-white p-6 shadow-[0_2px_10px_rgba(31,28,24,0.03)] sm:px-7"
       >
-        <div>
-          <h3 className="font-display text-xl font-bold tracking-tight text-[#1F1C18]">
-            Check another birth chart
-          </h3>
-          <p className="mt-1 text-sm text-[#6B645B]">
-            Restarting clears {chart.name}&apos;s birth details completely from browser memory.
-          </p>
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h3 className="font-display text-xl font-bold tracking-tight text-[#1F1C18]">
+              Check another birth chart
+            </h3>
+            <p className="mt-1 text-sm text-[#6B645B]">
+              Restarting clears {chart.name}&apos;s birth details completely from browser memory.
+            </p>
+          </div>
+
+          <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:items-center sm:gap-3">
+            <button
+              type="button"
+              onClick={() => handleShare('bottom')}
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-[#1F1C18] bg-[#F4C95D] px-3 py-2 text-xs font-bold text-[#1F1C18] shadow-[0_3px_0_#1F1C18] transition-all hover:bg-[#F7D372] active:translate-y-[2px] active:shadow-[0_1px_0_#1F1C18] sm:gap-2 sm:px-5 sm:text-sm whitespace-nowrap shrink-0"
+            >
+              {copiedAtBottom ? (
+                <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
+              ) : (
+                <Share2 aria-hidden="true" className="h-4 w-4 shrink-0" />
+              )}
+              <span>{copiedAtBottom ? 'Copied Summary' : 'Share Result'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onRestart}
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#DDD5C3] bg-[#FCFBF7] px-3 py-2 text-xs font-semibold text-[#1F1C18] transition-colors hover:border-[#1F1C18] sm:gap-2 sm:px-5 sm:text-sm whitespace-nowrap shrink-0"
+            >
+              <RotateCcw
+                aria-hidden="true"
+                className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4"
+              />
+              <span>Check Someone Else</span>
+            </button>
+          </div>
         </div>
 
-        <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:items-center sm:gap-3">
-          <button
-            type="button"
-            onClick={handleShare}
-            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-[#1F1C18] bg-[#F4C95D] px-3 py-2 text-xs font-bold text-[#1F1C18] shadow-[0_3px_0_#1F1C18] transition-all hover:bg-[#F7D372] active:translate-y-[2px] active:shadow-[0_1px_0_#1F1C18] sm:gap-2 sm:px-5 sm:text-sm whitespace-nowrap shrink-0"
-          >
-            {shareSucceeded ? (
-              <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
-            ) : (
-              <Share2 aria-hidden="true" className="h-4 w-4 shrink-0" />
-            )}
-            <span>{shareButtonLabel}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onRestart}
-            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#DDD5C3] bg-[#FCFBF7] px-3 py-2 text-xs font-semibold text-[#1F1C18] transition-colors hover:border-[#1F1C18] sm:gap-2 sm:px-5 sm:text-sm whitespace-nowrap shrink-0"
-          >
-            <RotateCcw
-              aria-hidden="true"
-              className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4"
-            />
-            <span>Check Someone Else</span>
-          </button>
-        </div>
+        {renderShareBox('bottom')}
       </section>
       {/* Buy Me a Coffee Patron Card */}
       <section
