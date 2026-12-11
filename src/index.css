@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-paper-bg: #FAF6EC;
+  --color-paper-card: #FFFFFF;
+  --color-paper-warm: #FFF8E3;
+  --color-paper-border: #E5DEC9;
+  --color-ink-primary: #1F1C18;
+  --color-ink-secondary: #5C554C;
+  --color-ink-muted: #827A6E;
+  --color-sun-accent: #F4C95D;
+  --color-sun-hover: #F7D372;
+}
+
+@layer base {
+  html {
+    background-color: #FAF6EC;
+    color: #1F1C18;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  body {
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-color: #FAF6EC;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+@keyframes slowOrbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes slowOrbitReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.animate-orbit-slow {
+  animation: slowOrbit 120s linear infinite;
+}
+
+.animate-orbit-reverse {
+  animation: slowOrbitReverse 90s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-orbit-slow,
+  .animate-orbit-reverse {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
